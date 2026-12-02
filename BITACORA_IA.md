@@ -161,8 +161,8 @@ En este apartado explico qué errores introduje intencionalmente en el código o
 
 | Error introducido a propósito | Prueba realizada | Resultado obtenido |
 |---|---|---|
-| | | |
-| | | |
+|Error 1: Calculo |cambie el modo de redondeo de HALF_UP a DOWN  | fallo la prueba ya que redondeo en la mitad, mostrando que el resultado obtenido no coincidia con el redondeo hacia arriba|
+|Error 2: Desigualdad en los triangulos |Altere la validacion de si un triangulo es valido para que aceptara lados que cuando se sumaran igualaran al tercer lado |Cuando se ejecuto fallo porque en calcularPerimetroTrianguloDegeneradoIgualSumaDebeRetornar400TrianguloImposible no devolvio el error esperado que es "TRIANGULO_IMPOSIBLE" |
 
 ## 6. Integración con el compañero
 

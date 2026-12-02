@@ -46,7 +46,9 @@ El simulador 09 corresponde al lanzamiento vertical de un objeto. Su función es
 - Si el proveedor responde con un error HTTP 400, el simulador debe responder HTTP 422 con el código DATOS_RECHAZADOS y conservar el mensaje enviado por el proveedor.
 - Si el proveedor no responde, tarda más de dos segundos o presenta un error HTTP 5xx, el simulador debe responder HTTP 503 con el código PROVEEDOR_NO_DISPONIBLE.
 - Los cálculos decimales deben realizarse utilizando BigDecimal.
-- El simulador debe ejecutarse en el puerto 8081.+
+- El simulador debe ejecutarse en el puerto 8081.
+
+
 ## 3. Prompts usados
 
 Aquí se registran las herramientas de inteligencia artificial utilizadas, las instrucciones que les proporcioné y las decisiones que tomé sobre sus respuestas.
@@ -57,25 +59,28 @@ Aquí se registran las herramientas de inteligencia artificial utilizadas, las i
 
 **Prompt utilizado:**
 
-Rol: Desarrollador Java senior especializado en APIs REST con Spring Boot y validación estricta de contratos OpenAPI.
-Tarea: Construir por fases el servicio REST de geometría plana (puerto 8080, endpoints POST /api/geometria/area y POST /api/geometria/perimetro), definiendo tú dónde crear cada archivo, qué paquete crear y qué clases hacer según el contrato, sin cosas de relleno ni material genérico, trabajando en estas fases y deteniéndote al final de cada fase con una pregunta de validación antes de pasar a la siguiente:
-* Fase 1: DTOs de entrada, salida y error, junto con el manejo global de errores (HTTP 400 con código y mensaje).
-* Fase 2: Lógica de cálculo y validaciones de /api/geometria/area.
-* Fase 3: Lógica de cálculo y validaciones de /api/geometria/perimetro.
-* Fase 4: Controlador REST con los endpoints del contrato y revisión final de reglas, trampas o ambigüedades.
-  Contexto: Java 17, Spring Boot, proyecto Maven, paquete base existente com.sena.adso (clase principal AdsoApplication en com.sena.adso). Reglas del contrato que identifiqué: el servicio corre en el puerto 8080, recibe y responde en JSON mediante POST, y todos los cálculos decimales usan BigDecimal (nunca double ni float) redondeando los resultados finales a 2 decimales con HALF_UP. PI es 3.14159265358979 (para área y perímetro del círculo). Figuras válidas: CIRCULO, RECTANGULO y TRIANGULO. Medidas requeridas mayores que cero (si falta alguna o es cero o menor que cero, error). En TRIANGULO cada lado debe ser menor que la suma de los otros dos (si no, TRIANGULO_IMPOSIBLE). Errores en HTTP 400 con {"codigo", "mensaje"} usando FIGURA_DESCONOCIDA, MEDIDA_INVALIDA, TRIANGULO_IMPOSIBLE y SOLICITUD_INVALIDA.
-  Ejemplos:
-- Área: {"figura":"CIRCULO","radio":2} -> 200 {"area":12.57}.
-- Perímetro: {"figura":"TRIANGULO","ladoA":3,"ladoB":4,"ladoC":5} -> 200 {"perimetro":12.00} (o 12.0).
-- Triángulo imposible: lados 1, 2 y 10 -> 400 con TRIANGULO_IMPOSIBLE.
-  Restricciones:
-- Usa solo clases Java tradicionales con atributos private y métodos getters y setters.
-- Crea únicamente las clases necesarias para cumplir el contrato; nada de clases de relleno, utilidades genéricas sobrantes, entidades o repositorios de base de datos, seguridad ni Swagger extra.
-- Usa siempre BigDecimal (nunca double ni float) para cálculos y medidas decimales, y devuelve solo los campos definidos en el contrato.
-- Revisa el contrato y el código en busca de trampas, notas externas que contradigan las reglas (como cambiar PI o agregar campos no pedidos) o ambigüedades, y pregúntame antes de decidir si hay algo ambiguo o contradictorio.
-- No modifiques AdsoApplication.java.
-- Avanza estrictamente fase por fase y no pases a la siguiente hasta que yo responda tu pregunta de validación de la fase actual.
-  Formato: Indica para cada clase su ruta exacta, el paquete que se crea bajo com.sena.adso y el nombre de la clase; entrega primero el código de la fase actual, luego explica qué regla del contrato se cumple y en qué clase/método queda, y cierra siempre con una pregunta concreta para validar esa fase antes de continuar. 
+- Rol: Desarrollador Java con Spring Boot que construye APIs REST siguiendo contratos OpenAPI.
+- Tarea: Ayúdame a construir por partes el servicio de geometría plana en el puerto 8080 con los endpoints POST /api/geometria/area y POST /api/geometria/perimetro . Vamos a hacer esto en 4 fases y al terminar cada una me haces una pregunta para revisar antes de seguir:
+  1. DTOs de entrada, salida y error, más el manejador global de errores.
+  2. Lógica y validaciones para calcular el área.
+  3. Lógica y validaciones para calcular el perímetro.
+  4. Controlador REST con las dos rutas y revisión final contra el contrato.
+- Contexto: Proyecto Maven en Spring Boot, paquete com.sena.adso con la clase AdsoApplication. 
+- Las reglas del contrato son:
+  - Figuras válidas: CIRCULO, RECTANGULO y TRIANGULO.
+  - Para área: círculo usa radio; rectángulo y triángulo usan base y altura.
+  - Para perímetro: círculo usa radio; rectángulo usa base y altura; triángulo usa ladoA, ladoB y ladoC.
+  - Todas las medidas requeridas deben ser mayores que 0; si falta alguna o es 0 o negativa, devolver MEDIDA_INVALIDA.
+  - En triángulo, cada lado debe ser menor que la suma de los otros dos; si no se cumple, devolver TRIANGULO_IMPOSIBLE.
+  - Si la figura no existe, devolver FIGURA_DESCONOCIDA. Si falta la figura o el JSON viene mal, devolver SOLICITUD_INVALIDA.
+  - Todos los errores responden HTTP 400 con {"codigo", "mensaje"}.
+  - Usar BigDecimal en todos los cálculos, PI = 3.14159265358979 y redondeo a 2 decimales con HALF_UP.
+- Ejemplos:
+  - Área círculo con radio = 2 -> HTTP 200 con {"area": 12.57}.
+  - Perímetro triángulo con lados 3, 4, 5 -> HTTP 200 con {"perimetro": 12.00}.
+  - Triángulo imposible con lados 1, 2, 10 -> HTTP 400 con código TRIANGULO_IMPOSIBLE.
+- Restricciones: Usa clases normales de Java con atributos privados, getters y setters. Crea solo las clases necesarias para el contrato, sin base de datos ni código extra. No modifiques AdsoApplication.java. Si algo no está claro, pregúntame antes de decidir.
+- Formato: Indica en qué paquete va cada clase, muestra el código de la fase actual, explica dónde se cumple cada regla y cierra con una pregunta para validar antes de pasar a la siguiente fase.
 
 ### Fase 1:
 **¿Qué acepté de la respuesta?**
@@ -84,7 +89,7 @@ Tarea: Construir por fases el servicio REST de geometría plana (puerto 8080, en
 
 **¿Qué rechacé y por qué?**
 
-- Rechace unas clases como otra opcion que me dio la IA usando record ya que nunca he usado y prefiero usar lo que ya se como funciona
+- Rechace unas clases como otra opcion que me dio la IA usando record ya que nunca he usado y prefiero usar lo que ya se como funciona.
 
 ### Fase 2:
 
@@ -104,6 +109,7 @@ Tarea: Construir por fases el servicio REST de geometría plana (puerto 8080, en
 
 **¿Qué rechacé y por qué?**
 
+- No rechace nada completo, solo mire que no hubieran validaciones o cosas que van fuera del contrato.
 
 ### Fase 4:
 
@@ -112,6 +118,7 @@ Tarea: Construir por fases el servicio REST de geometría plana (puerto 8080, en
 - Acepte el controllador, primero verificando que si llamara bien los metodos y las clases creadas en fases anteriores
 
 **¿Qué rechacé y por qué?**
+- Revise que si estuvieran bien los endpoints que me entrego y que no tuviera logica en el controllador
 
 
 
@@ -121,30 +128,36 @@ Tarea: Construir por fases el servicio REST de geometría plana (puerto 8080, en
 
 **Prompt utilizado:**
 
--Rol: Desarrollador Java senior especializado en pruebas automatizadas con JUnit 5 y MockMvc para APIs REST de Spring Boot.
-Tarea: Construir por fases las pruebas unitarias e integradas con MockMvc en src/test/java para el servicio de geometría plana (endpoints POST /api/geometria/area y POST /api/geometria/perimetro en el puerto 8080), cubriendo cada regla de negocio, cada código de error del contrato y casos límite (cero, negativo, triángulo imposible, redondeo justo en la mitad), y deteniéndote al final de cada fase con una pregunta de validación antes de continuar.
-Contexto: Java 17, Spring Boot, proyecto Maven, paquete base com.sena.adso, controlador GeometriaController, servicios GeometriaAreaService y GeometriaPerimetroService, DTOs tradicionales (FiguraRequest, AreaResponse, PerimetroResponse, ErrorResponse con atributos private y getters/setters) y GlobalExceptionHandler. Reglas del contrato: PI es 3.14159265358979; cálculos con BigDecimal (nunca double ni float) y redondeo final a 2 decimales con HALF_UP; figuras CIRCULO, RECTANGULO y TRIANGULO; medidas obligatorias > 0 (si no, MEDIDA_INVALIDA); en TRIANGULO cada lado < suma de los otros dos (si no, TRIANGULO_IMPOSIBLE); figura faltante/vacía o JSON/tipo inválido -> SOLICITUD_INVALIDA; figura desconocida -> FIGURA_DESCONOCIDA; todos los errores responden HTTP 400 con {"codigo", "mensaje"}.
-Ejemplos:
-- Área válida: POST /api/geometria/area con {"figura":"CIRCULO","radio":2} -> HTTP 200 y area equivalente por valor a 12.57.
-- Perímetro válido: POST /api/geometria/perimetro con {"figura":"TRIANGULO","ladoA":3,"ladoB":4,"ladoC":5} -> HTTP 200 y perimetro equivalente por valor a 12.00.
-- Error de negocio: lados 1, 2 y 10 en /api/geometria/perimetro -> HTTP 400 con codigo "TRIANGULO_IMPOSIBLE".
-  Restricciones:
-- Compara siempre valores decimales con compareTo (por ejemplo BigDecimal.compareTo), nunca con BigDecimal.equals.
-- Usa clases Java tradicionales con atributos private y getters/setters si creas clases auxiliares de prueba (no menciones ni uses record ni dejes campos públicos).
-- No crees clases de relleno, mocks innecesarios ni utilidades genéricas sobrantes, y no modifiques el código de producción del servicio.
-- Revisa que cada prueba sea clara, legible y fácil de explicar sin IA, y pregúntame antes de decidir si hay algo ambiguo.
-- Trabaja en fases (Fase 1: pruebas de /api/geometria/area y sus errores/límites; Fase 2: pruebas de /api/geometria/perimetro y sus errores/límites) y no pases a la siguiente hasta que responda tu pregunta de validación.
-  Formato: Indica la ruta exacta y el paquete bajo com.sena.adso de la clase de prueba, muestra primero el código de la fase actual, luego explica qué regla, error o caso límite cubre cada método de prueba, y cierra siempre con una pregunta de validación antes de continuar.
+- Rol: Desarrollador Java que escribe pruebas automatizadas con JUnit 5 y MockMvc para servicios REST en Spring Boot.
+- Tarea: Ayúdame a escribir las pruebas en src/test/java para probar los endpoints POST /api/geometria/area y POST /api/geometria/perimetro del servicio de geometría plana. Hagámoslo en 2 fases y al final de cada fase con una pregunta antes de seguir:
+  1. Pruebas para el endpoint de área (casos exitosos, errores y casos límite).
+  2. Pruebas para el endpoint de perímetro (casos exitosos, errores y casos límite).
+- Contexto: Proyecto Maven en paquete com.sena.adso con las clases GeometriaController, GeometriaAreaService, GeometriaPerimetroService, GlobalExceptionHandler y los DTOs del servicio. 
+- Las reglas a verificar son: PI = 3.14159265358979, redondeo a 2 decimales con HALF_UP, medidas mayores que cero (MEDIDA_INVALIDA), triángulo válido (TRIANGULO_IMPOSIBLE), figura desconocida (FIGURA_DESCONOCIDA), JSON o figura inválida (SOLICITUD_INVALIDA) y respuestas de error en HTTP 400 con {"codigo", "mensaje"}.
+- Ejemplos:
+  - POST /api/geometria/area con {"figura":"CIRCULO","radio":2} -> HTTP 200 y area igual a 12.57.
+  - POST /api/geometria/perimetro con {"figura":"TRIANGULO","ladoA":3,"ladoB":4,"ladoC":5} -> HTTP 200 y perimetro igual a 12.00.
+  - POST /api/geometria/perimetro con lados 1, 2, 10 -> HTTP 400 con código TRIANGULO_IMPOSIBLE.
+- Restricciones: Compara siempre los decimales usando BigDecimal.compareTo y nunca equals. No modifiques el código principal del servicio, no uses `record` y escribe pruebas claras que yo pueda explicar fácilmente.
+- Formato: Muestra las pruebas de la fase actual en AdsoApplicationTests.java, explica qué regla, error o caso límite verifica cada método y hazme una pregunta de confirmación antes de continuar.
 
 ### Fase 1:
 **¿Qué acepté de la respuesta?**
 
-- Acepte los dtos y el como se manejan las clases haciendo buenas practicas del encapsulamiento, tambien la respuesta SOLICITUD_INVALIDA cuando "figura" viene vacio
+- Acepte las pruebas con MockMvc para el endpoint /api/geometria/area, cubriendo las tres figuras, el redondeo a la mitad, medidas en cero o negativas, figura desconocida y la solucitud mal hecha.
 
 **¿Qué rechacé y por qué?**
 
-- Rechace unas clases como otra opcion que me dio la IA usando record ya que nunca he usado y prefiero usar lo que ya se como funciona
+- Rechace crear clases de prueba separadas con configuracion demas.
 
+### Fase 2:
+**¿Qué acepté de la respuesta?**
+
+- Acepte las pruebas del endpoint /api/geometria/perimetro, incluyendo casos validos, redondeo en la mitad, lados en cero o negativo, triangulos imposibles y errores de solicitud.
+
+**¿Qué rechacé y por qué?**
+
+- Revise que no se usara el .equal para el bigDecimal y organice los nombres de los metodos para que describieran lo que hace cada uno.
 
 ## 4. Errores o excesos de la IA y cómo los detecté
 
@@ -152,8 +165,8 @@ En este apartado se registran los errores, recomendaciones innecesarias o respue
 
 | Error o exceso de la IA | ¿Cómo lo detecté? | ¿Qué hice para corregirlo? |
 |---|---|---|
-| | | |
-| | | |
+|En la clase GlobalExceptionHandler falto la anotacion @RestControllerAdvice | Cuando corri las pruebas de error, me devolvia un cuerpo vacio en lugar de el JSON con error 400 |Agregue la anotacion @RestControllerAdvice y cuando corri otra vez las pruebas ya me devolvia lo que necesitaba |
+|Me dijo que usara clases record y cosas que no se piden en el laboratorio como base de datos |Cuando revise la propuesta contra las reglas del contrato |No acepte las sugerencias y como me dio las dos opciones, si usar record o clases tradicionales con getters y setters. Elegi la opcion con clases que se como funcionan |
 
 ## 5. Pruebas
 
@@ -161,7 +174,7 @@ En este apartado explico qué errores introduje intencionalmente en el código o
 
 | Error introducido a propósito | Prueba realizada | Resultado obtenido |
 |---|---|---|
-|Error 1: Calculo |cambie el modo de redondeo de HALF_UP a DOWN  | fallo la prueba ya que redondeo en la mitad, mostrando que el resultado obtenido no coincidia con el redondeo hacia arriba|
+|Error 1: Calculo |cambie el modo de redondeo de HALF_UP a DOWN  | fallo la prueba (calcularAreaCirculoConRadioDosDebeRetornarDocePuntoCincuentaYSiete) ya que redondeo en la mitad, mostrando que el resultado obtenido no coincidia con el redondeo hacia arriba|
 |Error 2: Desigualdad en los triangulos |Altere la validacion de si un triangulo es valido para que aceptara lados que cuando se sumaran igualaran al tercer lado |Cuando se ejecuto fallo porque en calcularPerimetroTrianguloDegeneradoIgualSumaDebeRetornar400TrianguloImposible no devolvio el error esperado que es "TRIANGULO_IMPOSIBLE" |
 
 ## 6. Integración con el compañero

@@ -121,7 +121,6 @@ Aquí se registran las herramientas de inteligencia artificial utilizadas, las i
 - Revise que si estuvieran bien los endpoints que me entrego y que no tuviera logica en el controllador
 
 
-
 ### Registro 2:
 
 **Chat GPT:**
@@ -158,6 +157,45 @@ Aquí se registran las herramientas de inteligencia artificial utilizadas, las i
 **¿Qué rechacé y por qué?**
 
 - Revise que no se usara el .equal para el bigDecimal y organice los nombres de los metodos para que describieran lo que hace cada uno.
+
+
+### Registro 3 (Construcción del simulador 09):
+
+**Chat GPT:**
+
+**Prompt utilizado:**
+
+- Rol: Desarrollador Java con Spring Boot que construye servicios REST siguiendo contratos OpenAPI.
+- Tarea: Ayúdame a construir por partes el simulador de lanzamiento vertical en el puerto 8081 con el endpoint POST /api/simulador/proyectil, consumiendo el servicio de ecuaciones cuadráticas. Hagámoslo en 3 fases y al terminar cada una me haces una pregunta para revisar antes de seguir:
+- Configuración (application.properties), DTOs de entrada, salida, comunicación con el proveedor y error, más el manejo global de errores.
+- Cliente HTTP con RestClient y timeout de 2 segundos para llamar a POST /api/cuadratica/raices y POST /api/cuadratica/vertice.
+- Servicio del simulador y controlador REST para POST /api/simulador/proyectil, con revisión final contra el contrato.
+- Contexto: Proyecto Maven en Spring Boot sobre el paquete com.sena.adso (con la clase principal AdsoApplication). Las reglas del contrato son:
+- El simulador escucha en el puerto 8081 y lee la URL del proveedor desde application.properties con la propiedad proveedor.url (por ejemplo http://localhost:8080), sin dejar la dirección fija en el código Java para poder cambiarla con --proveedor.url=....
+- Recibe velocidadInicial (mayor que 0) y alturaInicial (mayor o igual que 0). Si falta un campo, viene mal o no cumple esas condiciones, responde HTTP 400 con SOLICITUD_INVALIDA y no llama al proveedor.
+- No hace los cálculos matemáticos por su cuenta: arma la ecuación con a = -4.9, b = velocidadInicial y c = alturaInicial, llama a /api/cuadratica/raices tomando la mayor raíz como tiempoVuelo, y llama a /api/cuadratica/vertice tomando y como alturaMaxima.
+- Si el proveedor responde HTTP 400, el simulador responde HTTP 422 con DATOS_RECHAZADOS y copia el mensaje que envió el proveedor.
+- Si el proveedor no responde, tarda más de 2 segundos o responde un error 5xx, el simulador responde HTTP 503 con PROVEEDOR_NO_DISPONIBLE.
+- Todos los cálculos decimales usan BigDecimal (nunca double ni float).
+
+### Fase 1:
+**¿Qué acepté de la respuesta?**
+
+- Acepte las clases tradicionales con el BigDecimal y el manejo de los errores.
+
+**¿Qué rechacé y por qué?**
+
+- 
+
+### Fase 2:
+**¿Qué acepté de la respuesta?**
+
+- Acepte las pruebas del endpoint /api/geometria/perimetro, incluyendo casos validos, redondeo en la mitad, lados en cero o negativo, triangulos imposibles y errores de solicitud.
+
+**¿Qué rechacé y por qué?**
+
+- Revise que no se usara el .equal para el bigDecimal y organice los nombres de los metodos para que describieran lo que hace cada uno.
+ 
 
 ## 4. Errores o excesos de la IA y cómo los detecté
 

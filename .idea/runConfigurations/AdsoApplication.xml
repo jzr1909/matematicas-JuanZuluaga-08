@@ -4,7 +4,6 @@
     <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
     <option name="MAIN_CLASS_NAME" value="com.sena.adso.AdsoApplication" />
     <module name="adso (1)" />
-    <option name="PROGRAM_PARAMETERS" value="--proveedor.url=http://localhost:8090" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/simulador-09-ecuacionesCuadraticas" />
     <method v="2">
       <option name="Make" enabled="true" />

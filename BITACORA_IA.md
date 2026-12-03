@@ -244,7 +244,7 @@ En este apartado se registran los errores, recomendaciones innecesarias o respue
 |En la clase GlobalExceptionHandler falto la anotacion @RestControllerAdvice | Cuando corri las pruebas de error, me devolvia un cuerpo vacio en lugar de el JSON con error 400 |Agregue la anotacion @RestControllerAdvice y cuando corri otra vez las pruebas ya me devolvia lo que necesitaba |
 |Me dijo que usara clases record y cosas que no se piden en el laboratorio como base de datos |Cuando revise la propuesta contra las reglas del contrato |No acepte las sugerencias y como me dio las dos opciones, si usar record o clases tradicionales con getters y setters. Elegi la opcion con clases que se como funcionan |
 |Un error fue que me dijo que agregara el tiempo de espera que piden en el contrado del simulador 09 dentro del constructor del cliente |Cuando se ejecutaban las pruebas entonces nos daba como respuesta 503 | Lo solucione creando una clase de configuracion aparte|
- | Al pegar el cliente del simulador me dio error por ObjectMapper  |Cuando el IDE marcó que no reconocía ObjectMapper por la versión del proyecto   |Cuando el IDE marcó que no reconocía ObjectMapper por la versión del proyecto   |
+ | Al pegar el cliente del simulador me dio error por ObjectMapper  |Cuando el IDE marcó que no reconocía ObjectMapper por la versión del proyecto   |Quité la dependencia de ObjectMapper en ese punto y dejé la lectura/extracción directa del mensaje sin depender de esa clase.  |
 ## 5. Pruebas
 
 En este apartado explico qué errores introduje intencionalmente en el código o en el funcionamiento del proyecto y qué pruebas permitieron detectarlos.
@@ -255,6 +255,7 @@ En este apartado explico qué errores introduje intencionalmente en el código o
 |Error 2: Desigualdad en los triangulos |Altere la validacion de si un triangulo es valido para que aceptara lados que cuando se sumaran igualaran al tercer lado |Cuando se ejecuto fallo porque en calcularPerimetroTrianguloDegeneradoIgualSumaDebeRetornar400TrianguloImposible no devolvio el error esperado que es "TRIANGULO_IMPOSIBLE" |
 |Error 3: Dejar pasar velocidad inicial en cero |Cambié por un momento la regla para que aceptara velocidad inicial en cero en vez de pedir que fuera mayor que cero |Falló la prueba datosInvalidosDebeRetornar400SinLlamarAlProveedor porque no frenó el cero con 400 sino que siguió adelante; al volverlo a dejar bien volvió a pasar |
 |Error 4: Cambiar el rechazo de 422 a 400 |Puse temporalmente que cuando el proveedor rechazara devolviera 400 en vez de 422 |Falló la prueba proveedorResponde400DebeRetornar422ConMensajeDelProveedor porque la prueba esperaba 422 y le llegó 400; al regresarlo a 422 pasó normal |
+|Error 5: Simular caída o falta de respuesta del servicio proveedor |Envié una petición válida a POST /api/simulador/proyectil en Postman y en pruebas con el servicio proveedor detenido |Respondió 503 con el JSON limpio (PROVEEDOR_NO_DISPONIBLE) y mensaje claro, sin mostrar codigos de error incomprensibles |
 
 ## 6. Integración con el compañero
 
@@ -262,12 +263,12 @@ Aquí se registra el proceso de integración del trabajo con el compañero, incl
 
 | Fecha | Dirección de integración | Resultado | Problemas presentados |
 |---|---|---|---|
-| | | | |
-| | | | |
+|03/12/2026 |Simulador 09 (localhost:8081/api/simulador/proyectil) hacia el servicio del compañero (172.20.10.4:8080) |Quedó funcionando bien: con datos válidos responde normal y cuando meto datos malos responde 400 (Solicitud incorrecta) |Al principio me daba (503) Servidor no disponible porque en IntelliJ seguía puesto --proveedor.url=http://localhost:8090 en los argumentos y eso le ganaba al application.properties.  |
+|03/12/2026 |Servicio de geometría plana (172.20.10.3:8080/api/geometria/area y /api/geometria/perimetro) consumido desde el equipo de la compañera |Todo quedó bien la compañera probó el consumo contra el servicio y confirmó que funcionó sin problema |Hubo que ajustar reglas de firewall para dejar pasar la conexión en red y pasarle la IP, el puerto |
 
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
 
 En este último apartado escribo una reflexión personal sobre el uso de la inteligencia artificial durante el desarrollo del proyecto.
 
 **Reflexión:**
-
+Usar la inteligencia artificial por fases y con reglas claras del contrato me ayudó a avanzar con orden sin llenar el proyecto de código innecesario o cosas que no dominaba, como los record. También aprendí a no confiar ciegamente en lo que genera la IA tuve que revisar anotaciones como @RestControllerAdvice, ajustar configuraciones de timeout para las pruebas y resolver fallos de conexión en red y parámetros de ejecución. La próxima vez definiría desde el inicio los casos de prueba de red y error antes de integrar con otro equipo, y verificaría más rápido los argumentos de arranque y las reglas de firewall.

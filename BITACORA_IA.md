@@ -185,17 +185,55 @@ Aquí se registran las herramientas de inteligencia artificial utilizadas, las i
 
 **¿Qué rechacé y por qué?**
 
-- 
+- Aunque le dije que no queria usar record me sugirio pero pues no se como funciona y por ende lo rechace
 
 ### Fase 2:
 **¿Qué acepté de la respuesta?**
 
-- Acepte las pruebas del endpoint /api/geometria/perimetro, incluyendo casos validos, redondeo en la mitad, lados en cero o negativo, triangulos imposibles y errores de solicitud.
+- Acepté el cliente con RestClient configurado con tiempo de espera de 2 segundos, la lectura de proveedor.url desde configuración y el mapeo de errores del proveedor
 
 **¿Qué rechacé y por qué?**
 
-- Revise que no se usara el .equal para el bigDecimal y organice los nombres de los metodos para que describieran lo que hace cada uno.
- 
+- Al pegarlo en el IDE, ObjectMapper marcó error por la versión del proyecto, así que quité ObjectMapper y dejé la extracción directa del mensaje sin depender de esa clase.
+
+### Fase 3:
+**¿Qué acepté de la respuesta?**
+
+- Acepté que primero revise que velocidadInicial y alturaInicial estén bien antes de llamar al otro servicio, que le pida las cuentas a él sin calcularlas yo y que responda en POST /api/simulador/proyectil.
+
+**¿Qué rechacé y por qué?**
+
+- Revisé que no se usara mal la comparación de decimales ni se metieran cosas que no pedían 
+
+
+### Registro 4 (Pruebas del simulador 09):
+
+**Chat GPT:**
+
+**Prompt utilizado:**
+
+
+- Rol: Ayudante que sabe programar en Java con Spring Boot y hacer pruebas automáticas para revisar que todo funcione bien.
+- Tarea: Ayúdame a hacer las pruebas automáticas del simulador en el puerto 8081 para la ruta POST /api/simulador/proyectil, simulando el otro servicio dentro de las pruebas para no depender de tenerlo encendido. Haz estas cuatro pruebas y dime cómo comprobar que fallan si yo meto un error a propósito:
+- Una prueba de un caso que sí funciona y revise la respuesta completa con tiempoVuelo y alturaMaxima.
+- Una prueba con datos malos para ver que responde 400 con SOLICITUD_INVALIDA y que no llame al otro servicio ni una vez.
+- Una prueba donde el otro servicio responde 400 y el simulador responde 422 con DATOS_RECHAZADOS y el mismo mensaje.
+- Una prueba donde el otro servicio responde 500 o no responde y el simulador responde 503 con PROVEEDOR_NO_DISPONIBLE.
+- Contexto: Proyecto en Java con Spring Boot en el paquete com.sena.adso, donde ya tengo el controlador, el servicio, la conexión al otro servicio y el manejo de errores. El simulador no hace las cuentas matemáticas por su cuenta sino que se las pide al otro servicio, y usa BigDecimal para los decimales.
+- Ejemplos:
+- Datos válidos con velocidadInicial 20 y alturaInicial 1.5 -> responde 200 con tiempoVuelo y alturaMaxima.
+- Datos malos como velocidadInicial 0 o alturaInicial -1 -> responde 400 con SOLICITUD_INVALIDA sin llamar al otro servicio.
+- El otro servicio responde 400 con un mensaje -> responde 422 con DATOS_RECHAZADOS y el mismo mensaje.
+- El otro servicio responde 500 o no responde -> responde 503 con PROVEEDOR_NO_DISPONIBLE.
+- Restricciones: No dependas de tener el servicio del compañero encendido ni el del puerto 8090. Usa BigDecimal para comparar números y no uses double, float ni record. No cambies las reglas del proyecto y si toca acomodar algo para probar, avísame primero.
+- Formato: Dime en qué ruta y paquete va cada prueba, muéstrame el código claro y explícame qué revisa cada prueba y cómo ver que fallan si meto un error a propósito.
+
+### Fase 1:
+¿Qué acepté de la respuesta?
+- Acepte las 4 pruebas que me dio para revisar casp valido con 200, datos malos con 400, rechazo con 422 y falla con 500
+
+¿Qué rechacé y por qué?
+- El poner la espera de 2 segundos en el contructor de CuadraticaProveedorClient hacia que las pruebas dieran 503 porque tapaba el servidor simulado.  
 
 ## 4. Errores o excesos de la IA y cómo los detecté
 
@@ -205,7 +243,8 @@ En este apartado se registran los errores, recomendaciones innecesarias o respue
 |---|---|---|
 |En la clase GlobalExceptionHandler falto la anotacion @RestControllerAdvice | Cuando corri las pruebas de error, me devolvia un cuerpo vacio en lugar de el JSON con error 400 |Agregue la anotacion @RestControllerAdvice y cuando corri otra vez las pruebas ya me devolvia lo que necesitaba |
 |Me dijo que usara clases record y cosas que no se piden en el laboratorio como base de datos |Cuando revise la propuesta contra las reglas del contrato |No acepte las sugerencias y como me dio las dos opciones, si usar record o clases tradicionales con getters y setters. Elegi la opcion con clases que se como funcionan |
-
+|Un error fue que me dijo que agregara el tiempo de espera que piden en el contrado del simulador 09 dentro del constructor del cliente |Cuando se ejecutaban las pruebas entonces nos daba como respuesta 503 | Lo solucione creando una clase de configuracion aparte|
+ | Al pegar el cliente del simulador me dio error por ObjectMapper  |Cuando el IDE marcó que no reconocía ObjectMapper por la versión del proyecto   |Cuando el IDE marcó que no reconocía ObjectMapper por la versión del proyecto   |
 ## 5. Pruebas
 
 En este apartado explico qué errores introduje intencionalmente en el código o en el funcionamiento del proyecto y qué pruebas permitieron detectarlos.
@@ -214,6 +253,8 @@ En este apartado explico qué errores introduje intencionalmente en el código o
 |---|---|---|
 |Error 1: Calculo |cambie el modo de redondeo de HALF_UP a DOWN  | fallo la prueba (calcularAreaCirculoConRadioDosDebeRetornarDocePuntoCincuentaYSiete) ya que redondeo en la mitad, mostrando que el resultado obtenido no coincidia con el redondeo hacia arriba|
 |Error 2: Desigualdad en los triangulos |Altere la validacion de si un triangulo es valido para que aceptara lados que cuando se sumaran igualaran al tercer lado |Cuando se ejecuto fallo porque en calcularPerimetroTrianguloDegeneradoIgualSumaDebeRetornar400TrianguloImposible no devolvio el error esperado que es "TRIANGULO_IMPOSIBLE" |
+|Error 3: Dejar pasar velocidad inicial en cero |Cambié por un momento la regla para que aceptara velocidad inicial en cero en vez de pedir que fuera mayor que cero |Falló la prueba datosInvalidosDebeRetornar400SinLlamarAlProveedor porque no frenó el cero con 400 sino que siguió adelante; al volverlo a dejar bien volvió a pasar |
+|Error 4: Cambiar el rechazo de 422 a 400 |Puse temporalmente que cuando el proveedor rechazara devolviera 400 en vez de 422 |Falló la prueba proveedorResponde400DebeRetornar422ConMensajeDelProveedor porque la prueba esperaba 422 y le llegó 400; al regresarlo a 422 pasó normal |
 
 ## 6. Integración con el compañero
 

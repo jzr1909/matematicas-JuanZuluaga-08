@@ -29,14 +29,10 @@ public class CuadraticaProveedorClient {
 
     private final RestClient restClient;
 
-    public CuadraticaProveedorClient(@Value("${proveedor.url}") String proveedorUrl) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(TIMEOUT_DOS_SEGUNDOS);
-        requestFactory.setReadTimeout(TIMEOUT_DOS_SEGUNDOS);
+    public CuadraticaProveedorClient(@Value("${proveedor.url}") String proveedorUrl, RestClient.Builder restClientBuilder) {
 
-        this.restClient = RestClient.builder()
+        this.restClient = restClientBuilder
                 .baseUrl(proveedorUrl)
-                .requestFactory(requestFactory)
                 .build();
     }
 
